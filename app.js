@@ -967,6 +967,7 @@
     document.getElementById('resultOverlay').classList.add('hidden');
     document.getElementById('examOverlay').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    closeMobilePalette();
 
     updateExamHeaderUI();
     renderCurrentExamQuestion();
@@ -1190,9 +1191,22 @@
         activeSession.currentIndex = parseInt(btn.dataset.pidx);
         renderCurrentExamQuestion();
         renderExamPalette();
-        document.getElementById('examPaletteSidebar').classList.remove('open');
+        closeMobilePalette();
       });
     });
+  }
+
+  function toggleMobilePalette(forceOpen) {
+    const sidebar = document.getElementById('examPaletteSidebar');
+    const backdrop = document.getElementById('paletteBackdrop');
+    if (!sidebar) return;
+    const isOpen = typeof forceOpen === 'boolean' ? forceOpen : !sidebar.classList.contains('open');
+    sidebar.classList.toggle('open', isOpen);
+    if (backdrop) backdrop.classList.toggle('hidden', !isOpen);
+  }
+
+  function closeMobilePalette() {
+    toggleMobilePalette(false);
   }
 
   function bindExamOverlayActions() {
@@ -1277,8 +1291,18 @@
     });
 
     document.getElementById('togglePaletteBtn').addEventListener('click', () => {
-      document.getElementById('examPaletteSidebar').classList.toggle('open');
+      toggleMobilePalette();
     });
+
+    const closePaletteBtn = document.getElementById('closePaletteBtn');
+    if (closePaletteBtn) {
+      closePaletteBtn.addEventListener('click', closeMobilePalette);
+    }
+
+    const paletteBackdrop = document.getElementById('paletteBackdrop');
+    if (paletteBackdrop) {
+      paletteBackdrop.addEventListener('click', closeMobilePalette);
+    }
 
     document.getElementById('paletteFilterSelect').addEventListener('change', renderExamPalette);
 
@@ -1298,6 +1322,7 @@
       if (confirm('क्या आप टेस्ट बीच में छोड़कर डैशबोर्ड पर वापस जाना चाहते हैं?')) {
         clearInterval(timerInterval);
         activeSession = null;
+        closeMobilePalette();
         document.getElementById('examOverlay').classList.add('hidden');
         document.body.style.overflow = '';
         renderAllDashboardViews();
@@ -1428,6 +1453,7 @@
 
     saveState();
     activeSession = null;
+    closeMobilePalette();
     document.getElementById('examOverlay').classList.add('hidden');
     openSavedResultReport(report);
   }
