@@ -307,7 +307,56 @@
 
   <!-- ================= CBT EXAM & PRACTICE OVERLAY VIEW ================= -->
   <div class="exam-overlay hidden" id="examOverlay">
-    <!-- Exam Top Header -->
+    <!-- Mobile Exam Topbar (Visible only in Mobile Question Mode) -->
+    <div class="m-exam-topbar" id="mobileExamTopbar">
+      <div class="m-top-left">
+        <button class="m-exit-circle" id="mExitExamBtn" title="बाहर निकलें" aria-label="Exit test">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button class="m-mode-pill" id="mModeSwitchBtn" title="Mode बदलें">
+          <span id="mModePillText">CBT Mode</span>
+        </button>
+      </div>
+      <div class="m-top-center">
+        <button class="m-summary-pill" id="mSummaryBtn">Summary</button>
+        <button class="m-time-chip" id="mTimerToggleBtn" title="टाइमर रोकें / चलाएँ">
+          <span class="m-time-lbl" id="mTimerLabel">TIME LEFT</span>
+          <span class="m-time-val" id="mTimerVal">15:00</span>
+        </button>
+      </div>
+      <button class="m-grid-btn" id="mOpenPaletteBtn" title="प्रश्न पैलेट" aria-label="Question Palette">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </button>
+    </div>
+
+    <!-- Mobile Exam Sub-header (Visible only in Mobile Question Mode) -->
+    <div class="m-exam-subbar" id="mobileExamSubbar">
+      <div class="m-sub-left">
+        <span class="m-q-counter" id="mQCounter">Q 1 of 25</span>
+        <button class="m-tag-pill" id="mBookmarkBtn" title="बुकमार्क करें">
+          <span id="mBookmarkText">☆ Save</span>
+        </button>
+      </div>
+      <div class="m-sub-right">
+        <button class="m-icon-tool" id="mFontDecBtn" title="फ़ॉन्ट छोटा करें" aria-label="Zoom out">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        </button>
+        <button class="m-icon-tool" id="mFontIncBtn" title="फ़ॉन्ट बड़ा करें" aria-label="Zoom in">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+        </button>
+        <button class="m-icon-tool" id="mFullscreenBtn" title="फुलस्क्रीन" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+        <div class="m-marks-badge">
+          <span class="m-mark-pos">+2</span><span class="m-mark-sep">/</span><span class="m-mark-neg">-0.5</span>
+        </div>
+      </div>
+      <div class="m-progress-track">
+        <div class="m-progress-fill" id="mProgressFill" style="width: 4%"></div>
+      </div>
+    </div>
+
+    <!-- Exam Top Header (Desktop) -->
     <header class="exam-header">
       <div class="exam-header-left">
         <button class="btn btn-sm btn-ghost" id="exitExamBtn" title="टेस्ट से बाहर निकलें">
@@ -371,9 +420,23 @@
 
         <div class="question-scroll-area" id="questionScrollArea">
           <div class="question-card-box">
+            <div class="m-q-topic-strip" id="mQTopicStrip"></div>
             <div class="question-stem" id="examQuestionStem"></div>
 
             <div class="options-container" id="examOptionsContainer"></div>
+
+            <!-- Mobile Info Chips Row (Time, Shift, Clear) -->
+            <div class="m-info-chips-row" id="mInfoChipsRow">
+              <div class="m-stat-chip">
+                <span class="m-chip-lbl">Time:</span>
+                <span class="m-chip-val" id="mQTimeChip">0s</span>
+              </div>
+              <div class="m-stat-chip">
+                <span class="m-chip-lbl">Shift:</span>
+                <span class="m-chip-val" id="mQShiftChip">--</span>
+              </div>
+              <button class="m-clear-chip hidden" id="mClearOptBtn" type="button">✕ Clear</button>
+            </div>
 
             <!-- Instant Solution & 4-Step Box (Visible in Practice Mode or Review Mode) -->
             <div class="instant-solution-box hidden" id="examInstantSolutionBox">
@@ -390,7 +453,26 @@
           </div>
         </div>
 
-        <!-- Bottom Action Bar -->
+        <!-- Mobile Sticky Bottom Bar (Visible only in Mobile Question Mode) -->
+        <footer class="m-exam-footer" id="mobileExamFooter">
+          <button class="m-prev-btn" id="mPrevBtn" title="पिछला प्रश्न" aria-label="Previous question">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+
+          <button class="m-toggle-pill" id="mCenterToggleBtn" type="button">
+            <span class="m-toggle-label" id="mCenterToggleLabel">Mark Review</span>
+            <span class="m-switch-track" id="mCenterSwitchTrack">
+              <span class="m-switch-thumb"></span>
+            </span>
+          </button>
+
+          <button class="m-next-btn" id="mNextBtn" type="button">
+            <span class="m-next-text" id="mNextBtnText">Save<br>&amp;<br>Next</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </footer>
+
+        <!-- Bottom Action Bar (Desktop) -->
         <footer class="exam-footer">
           <div class="footer-left">
             <button class="btn btn-outline" id="prevQuestionBtn">

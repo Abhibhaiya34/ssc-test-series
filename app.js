@@ -939,6 +939,25 @@
   // ==========================================================================
   // CBT EXAM & 4-STEP PRACTICE ENGINE
   // ==========================================================================
+  function isMobileDevice() {
+    const uaPhone = /Android.*Mobile|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    const coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const smallScreen = Math.min(window.screen.width, window.screen.height) <= 680;
+    const narrowWindow = window.innerWidth <= 768;
+    return uaPhone || (coarsePointer && smallScreen) || smallScreen || narrowWindow;
+  }
+
+  function setExamMobileViewport(enable) {
+    const vpMeta = document.querySelector('meta[name="viewport"]');
+    if (enable && isMobileDevice()) {
+      document.documentElement.classList.add('mobile-exam-active');
+      if (vpMeta) vpMeta.setAttribute('content', 'width=device-width, initial-scale=1.0, user-scalable=yes');
+    } else {
+      document.documentElement.classList.remove('mobile-exam-active');
+      if (vpMeta) vpMeta.setAttribute('content', 'width=1280, user-scalable=yes');
+    }
+  }
+
   function startExamSession({ title, questions, mode, timeLimitSec, shiftId = null }) {
     if (!questions || questions.length === 0) return;
 
@@ -967,6 +986,7 @@
     document.getElementById('resultOverlay').classList.add('hidden');
     document.getElementById('examOverlay').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    setExamMobileViewport(true);
     closeMobilePalette();
 
     updateExamHeaderUI();
@@ -980,17 +1000,23 @@
     const badge = document.getElementById('examModeBadge');
     const switchBtn = document.getElementById('switchModeInExamBtn');
     const showAnsBtn = document.getElementById('showPracticeAnswerBtn');
+    const mModePillText = document.getElementById('mModePillText');
+    const mModeSwitchBtn = document.getElementById('mModeSwitchBtn');
 
     if (activeSession.mode === 'practice') {
       badge.textContent = '4-STEP PRACTICE';
       badge.classList.add('practice');
       switchBtn.textContent = '🖥️ CBT Exam Mode में बदलें';
       showAnsBtn.classList.remove('hidden');
+      if (mModePillText) mModePillText.textContent = 'Practice Mode';
+      if (mModeSwitchBtn) mModeSwitchBtn.classList.add('practice');
     } else {
       badge.textContent = 'CBT EXAM';
       badge.classList.remove('practice');
       switchBtn.textContent = '📖 Practice Mode में बदलें';
       showAnsBtn.classList.add('hidden');
+      if (mModePillText) mModePillText.textContent = 'CBT Mode';
+      if (mModeSwitchBtn) mModeSwitchBtn.classList.remove('practice');
     }
 
     document.getElementById('examTitleText').textContent = activeSession.title;
@@ -1007,6 +1033,8 @@
         curState.timeSpentSec++;
         const qTimeEl = document.getElementById('examQTimeSpent');
         if (qTimeEl) qTimeEl.textContent = `⏱️ ${curState.timeSpentSec}s`;
+        const mQTimeEl = document.getElementById('mQTimeChip');
+        if (mQTimeEl) mQTimeEl.textContent = `${curState.timeSpentSec}s`;
       }
 
       if (activeSession.timeLimitSec > 0 && activeSession.mode === 'cbt') {
@@ -1026,19 +1054,32 @@
     if (!activeSession) return;
     const timerBox = document.getElementById('examTimerBox');
     const timerText = document.getElementById('examTimerText');
+    const mTimerBtn = document.getElementById('mTimerToggleBtn');
+    const mTimerLbl = document.getElementById('mTimerLabel');
+    const mTimerVal = document.getElementById('mTimerVal');
 
     if (activeSession.timeLimitSec > 0 && activeSession.mode === 'cbt') {
-      timerText.textContent = formatTimeMMSS(Math.max(0, activeSession.remainingSec));
-      timerBox.classList.toggle('low-time', activeSession.remainingSec <= 60);
+      const tStr = formatTimeMMSS(Math.max(0, activeSession.remainingSec));
+      const isLow = activeSession.remainingSec <= 60;
+      timerText.textContent = tStr;
+      timerBox.classList.toggle('low-time', isLow);
+      if (mTimerLbl) mTimerLbl.textContent = activeSession.paused ? 'PAUSED' : 'TIME LEFT';
+      if (mTimerVal) mTimerVal.textContent = tStr;
+      if (mTimerBtn) mTimerBtn.classList.toggle('low-time', isLow);
     } else {
-      timerText.textContent = formatTimeMMSS(activeSession.elapsedSec);
+      const tStr = formatTimeMMSS(activeSession.elapsedSec);
+      timerText.textContent = tStr;
       timerBox.classList.remove('low-time');
+      if (mTimerLbl) mTimerLbl.textContent = activeSession.paused ? 'PAUSED' : 'ELAPSED';
+      if (mTimerVal) mTimerVal.textContent = tStr;
+      if (mTimerBtn) mTimerBtn.classList.remove('low-time');
     }
   }
 
   function renderCurrentExamQuestion() {
     if (!activeSession) return;
     const idx = activeSession.currentIndex;
+    const total = activeSession.questions.length;
     const q = activeSession.questions[idx];
     const st = activeSession.states[idx];
     st.visited = true;
@@ -1046,16 +1087,45 @@
     const ch = chapterById.get(q.chapterId);
     const top = topicById.get(q.topicId);
 
-    document.getElementById('examQNumberPill').textContent = `प्रश्न ${idx + 1} / ${activeSession.questions.length}`;
+    document.getElementById('examQNumberPill').textContent = `प्रश्न ${idx + 1} / ${total}`;
     document.getElementById('examQSubjectTag').textContent = `${ch.icon} ${ch.name}`;
     document.getElementById('examQTopicTag').textContent = `टॉपिक ${top.num}: ${top.name}`;
     document.getElementById('examQShiftTag').textContent = `📅 ${q.examTag}`;
     document.getElementById('examQTimeSpent').textContent = `⏱️ ${st.timeSpentSec}s`;
 
+    // Mobile header, subbar, chips & footer sync
+    const mQCounter = document.getElementById('mQCounter');
+    if (mQCounter) mQCounter.textContent = `Q ${idx + 1} of ${total}`;
+
+    const mProgressFill = document.getElementById('mProgressFill');
+    if (mProgressFill) {
+      const progressPct = total > 0 ? Math.max(4, Math.round(((idx + 1) / total) * 100)) : 100;
+      mProgressFill.style.width = `${progressPct}%`;
+    }
+
+    const mQTopicStrip = document.getElementById('mQTopicStrip');
+    if (mQTopicStrip) mQTopicStrip.textContent = `${ch.icon} ${ch.name} · ${top.name}`;
+
+    const mQTimeChip = document.getElementById('mQTimeChip');
+    if (mQTimeChip) mQTimeChip.textContent = `${st.timeSpentSec}s`;
+
+    const mQShiftChip = document.getElementById('mQShiftChip');
+    if (mQShiftChip) mQShiftChip.textContent = q.examTag.replace(/ 2026/, '');
+
+    const mClearOptBtn = document.getElementById('mClearOptBtn');
+    if (mClearOptBtn) mClearOptBtn.classList.toggle('hidden', st.selected === null);
+
     const bmBtn = document.getElementById('examBookmarkBtn');
     const bm = isBookmarked(q.id);
     bmBtn.textContent = bm ? '★ बुकमार्क किया गया' : '☆ बुकमार्क करें';
     bmBtn.classList.toggle('active', bm);
+
+    const mBmBtn = document.getElementById('mBookmarkBtn');
+    const mBmText = document.getElementById('mBookmarkText');
+    if (mBmBtn && mBmText) {
+      mBmText.textContent = bm ? '★ Saved' : '☆ Save';
+      mBmBtn.classList.toggle('active', bm);
+    }
 
     document.getElementById('examQuestionStem').textContent = q.question;
 
@@ -1075,7 +1145,9 @@
       return `
         <div class="${cls}" data-opt-key="${key}">
           <span class="opt-letter-circle">${key}</span>
-          <span>${escapeHtml(q.options[key])}</span>
+          <span class="opt-prefix-mobile">${key.toUpperCase()})</span>
+          <span class="opt-text">${escapeHtml(q.options[key])}</span>
+          <span class="opt-radio-mobile" aria-hidden="true"></span>
         </div>
       `;
     }).join('');
@@ -1117,6 +1189,29 @@
     }
 
     document.getElementById('prevQuestionBtn').disabled = idx === 0;
+
+    // Mobile Footer State Sync
+    const mPrevBtn = document.getElementById('mPrevBtn');
+    if (mPrevBtn) mPrevBtn.disabled = idx === 0;
+
+    const mCenterToggleLabel = document.getElementById('mCenterToggleLabel');
+    const mCenterSwitchTrack = document.getElementById('mCenterSwitchTrack');
+    if (mCenterToggleLabel && mCenterSwitchTrack) {
+      if (activeSession.mode === 'practice') {
+        mCenterToggleLabel.textContent = 'Show Answer';
+        mCenterSwitchTrack.classList.toggle('on', isPracticeShown);
+        mCenterSwitchTrack.classList.remove('review-on');
+      } else {
+        mCenterToggleLabel.textContent = 'Mark Review';
+        mCenterSwitchTrack.classList.toggle('on', st.marked);
+        mCenterSwitchTrack.classList.toggle('review-on', st.marked);
+      }
+    }
+
+    const mNextBtnText = document.getElementById('mNextBtnText');
+    if (mNextBtnText) {
+      mNextBtnText.innerHTML = idx === total - 1 ? 'Submit<br>Test' : 'Save<br>&amp;<br>Next';
+    }
   }
 
   function selectOptionForCurrentQuestion(optKey) {
@@ -1192,6 +1287,8 @@
         renderCurrentExamQuestion();
         renderExamPalette();
         closeMobilePalette();
+        const area = document.getElementById('questionScrollArea');
+        if (area) area.scrollTop = 0;
       });
     });
   }
@@ -1210,23 +1307,33 @@
   }
 
   function bindExamOverlayActions() {
-    document.getElementById('prevQuestionBtn').addEventListener('click', () => {
+    const scrollQuestionTop = () => {
+      const area = document.getElementById('questionScrollArea');
+      if (area) area.scrollTop = 0;
+    };
+
+    const goPrevQuestion = () => {
       if (!activeSession || activeSession.currentIndex <= 0) return;
       activeSession.currentIndex--;
       renderCurrentExamQuestion();
       renderExamPalette();
-    });
+      scrollQuestionTop();
+    };
 
-    document.getElementById('saveNextBtn').addEventListener('click', () => {
+    const goNextOrSubmit = () => {
       if (!activeSession) return;
       if (activeSession.currentIndex < activeSession.questions.length - 1) {
         activeSession.currentIndex++;
         renderCurrentExamQuestion();
         renderExamPalette();
+        scrollQuestionTop();
       } else {
         openSubmitConfirmModal();
       }
-    });
+    };
+
+    document.getElementById('prevQuestionBtn').addEventListener('click', goPrevQuestion);
+    document.getElementById('saveNextBtn').addEventListener('click', goNextOrSubmit);
 
     document.getElementById('markReviewNextBtn').addEventListener('click', () => {
       if (!activeSession) return;
@@ -1234,19 +1341,22 @@
       st.marked = !st.marked;
       if (activeSession.currentIndex < activeSession.questions.length - 1) {
         activeSession.currentIndex++;
+        scrollQuestionTop();
       }
       renderCurrentExamQuestion();
       renderExamPalette();
     });
 
-    document.getElementById('clearResponseBtn').addEventListener('click', () => {
+    const clearCurrentSelection = () => {
       if (!activeSession) return;
       const st = activeSession.states[activeSession.currentIndex];
       st.selected = null;
       st.practiceRevealed = false;
       renderCurrentExamQuestion();
       renderExamPalette();
-    });
+    };
+
+    document.getElementById('clearResponseBtn').addEventListener('click', clearCurrentSelection);
 
     document.getElementById('showPracticeAnswerBtn').addEventListener('click', () => {
       if (!activeSession) return;
@@ -1255,15 +1365,17 @@
       renderCurrentExamQuestion();
     });
 
-    document.getElementById('examBookmarkBtn').addEventListener('click', () => {
+    const toggleCurrentBookmark = () => {
       if (!activeSession) return;
       const q = activeSession.questions[activeSession.currentIndex];
       toggleBookmark(q.id);
       renderCurrentExamQuestion();
       renderExamPalette();
-    });
+    };
 
-    document.getElementById('switchModeInExamBtn').addEventListener('click', () => {
+    document.getElementById('examBookmarkBtn').addEventListener('click', toggleCurrentBookmark);
+
+    const switchExamMode = () => {
       if (!activeSession) return;
       activeSession.mode = activeSession.mode === 'cbt' ? 'practice' : 'cbt';
       if (activeSession.mode === 'cbt' && activeSession.timeLimitSec === 0) {
@@ -1272,23 +1384,31 @@
       }
       updateExamHeaderUI();
       renderCurrentExamQuestion();
-    });
+    };
 
-    document.getElementById('pauseTimerBtn').addEventListener('click', () => {
+    document.getElementById('switchModeInExamBtn').addEventListener('click', switchExamMode);
+
+    const toggleExamPause = () => {
       if (!activeSession) return;
       activeSession.paused = !activeSession.paused;
       document.getElementById('pauseTimerBtn').textContent = activeSession.paused ? '▶️' : '⏸️';
-    });
+      updateTimerDisplay();
+    };
 
-    document.getElementById('fontDecBtn').addEventListener('click', () => {
+    document.getElementById('pauseTimerBtn').addEventListener('click', toggleExamPause);
+
+    const decFont = () => {
       applyFontSize(userState.fontSizeRem - 0.08);
       saveState();
-    });
+    };
 
-    document.getElementById('fontIncBtn').addEventListener('click', () => {
+    const incFont = () => {
       applyFontSize(userState.fontSizeRem + 0.08);
       saveState();
-    });
+    };
+
+    document.getElementById('fontDecBtn').addEventListener('click', decFont);
+    document.getElementById('fontIncBtn').addEventListener('click', incFont);
 
     document.getElementById('togglePaletteBtn').addEventListener('click', () => {
       toggleMobilePalette();
@@ -1318,14 +1438,70 @@
       finalizeAndSubmitExam();
     });
 
-    document.getElementById('exitExamBtn').addEventListener('click', () => {
+    const confirmExitExam = () => {
       if (confirm('क्या आप टेस्ट बीच में छोड़कर डैशबोर्ड पर वापस जाना चाहते हैं?')) {
         clearInterval(timerInterval);
         activeSession = null;
         closeMobilePalette();
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        setExamMobileViewport(false);
         document.getElementById('examOverlay').classList.add('hidden');
         document.body.style.overflow = '';
         renderAllDashboardViews();
+      }
+    };
+
+    document.getElementById('exitExamBtn').addEventListener('click', confirmExitExam);
+
+    // Mobile Question Mode controls
+    const bindIf = (id, fn) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', fn);
+    };
+
+    bindIf('mExitExamBtn', confirmExitExam);
+    bindIf('mModeSwitchBtn', switchExamMode);
+    bindIf('mSummaryBtn', openSubmitConfirmModal);
+    bindIf('mTimerToggleBtn', toggleExamPause);
+    bindIf('mOpenPaletteBtn', () => toggleMobilePalette(true));
+    bindIf('mBookmarkBtn', toggleCurrentBookmark);
+    bindIf('mFontDecBtn', decFont);
+    bindIf('mFontIncBtn', incFont);
+    bindIf('mClearOptBtn', clearCurrentSelection);
+    bindIf('mPrevBtn', goPrevQuestion);
+    bindIf('mNextBtn', goNextOrSubmit);
+
+    bindIf('mFullscreenBtn', () => {
+      if (!document.fullscreenElement) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    bindIf('mCenterToggleBtn', () => {
+      if (!activeSession) return;
+      const st = activeSession.states[activeSession.currentIndex];
+      if (activeSession.mode === 'practice') {
+        st.practiceRevealed = !st.practiceRevealed;
+        if (!st.practiceRevealed && st.selected !== null) {
+          // If user already picked an option in practice mode, allow toggling explanation visibility cleanly
+          st.selected = null;
+        }
+      } else {
+        st.marked = !st.marked;
+      }
+      renderCurrentExamQuestion();
+      renderExamPalette();
+    });
+
+    window.addEventListener('resize', () => {
+      if (activeSession) {
+        setExamMobileViewport(true);
       }
     });
 
@@ -1454,6 +1630,10 @@
     saveState();
     activeSession = null;
     closeMobilePalette();
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    setExamMobileViewport(false);
     document.getElementById('examOverlay').classList.add('hidden');
     openSavedResultReport(report);
   }
