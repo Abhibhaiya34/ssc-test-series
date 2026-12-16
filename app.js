@@ -939,6 +939,8 @@
   // ==========================================================================
   // CBT EXAM & 4-STEP PRACTICE ENGINE
   // ==========================================================================
+  let viewportRelaxTimer = null;
+
   function isMobileDevice() {
     const uaPhone = /Android.*Mobile|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
     const coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -947,14 +949,44 @@
     return uaPhone || (coarsePointer && smallScreen) || smallScreen || narrowWindow;
   }
 
+  function updateViewportMeta(contentStr) {
+    let vpMeta = document.querySelector('meta[name="viewport"]');
+    if (!vpMeta) {
+      vpMeta = document.createElement('meta');
+      vpMeta.name = 'viewport';
+      document.head.appendChild(vpMeta);
+    }
+    vpMeta.setAttribute('content', contentStr);
+  }
+
   function setExamMobileViewport(enable) {
-    const vpMeta = document.querySelector('meta[name="viewport"]');
+    clearTimeout(viewportRelaxTimer);
+    const wasMobileExam = document.documentElement.classList.contains('mobile-exam-active');
+
     if (enable && isMobileDevice()) {
       document.documentElement.classList.add('mobile-exam-active');
-      if (vpMeta) vpMeta.setAttribute('content', 'width=device-width, initial-scale=1.0, user-scalable=yes');
+      // Snap cleanly to 100% normal mobile scale on Android Chrome / iOS Safari
+      updateViewportMeta('width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0');
+      viewportRelaxTimer = setTimeout(() => {
+        if (document.documentElement.classList.contains('mobile-exam-active')) {
+          updateViewportMeta('width=device-width, initial-scale=1.0, user-scalable=yes');
+        }
+      }, 150);
     } else {
+      const mobileCssWidth = wasMobileExam ? Math.min(window.innerWidth || 390, 680) : 0;
       document.documentElement.classList.remove('mobile-exam-active');
-      if (vpMeta) vpMeta.setAttribute('content', 'width=1280, user-scalable=yes');
+      if (wasMobileExam && mobileCssWidth > 0) {
+        const fitScale = Math.min(1, Math.max(0.25, mobileCssWidth / 1280));
+        const s = fitScale.toFixed(4);
+        updateViewportMeta(`width=1280, initial-scale=${s}, minimum-scale=${s}, maximum-scale=${s}`);
+        viewportRelaxTimer = setTimeout(() => {
+          if (!document.documentElement.classList.contains('mobile-exam-active')) {
+            updateViewportMeta('width=1280, user-scalable=yes');
+          }
+        }, 150);
+      } else {
+        updateViewportMeta('width=1280, user-scalable=yes');
+      }
     }
   }
 
@@ -1500,8 +1532,11 @@
     });
 
     window.addEventListener('resize', () => {
-      if (activeSession) {
-        setExamMobileViewport(true);
+      if (!activeSession) return;
+      const shouldBeMobile = isMobileDevice();
+      const isCurrentlyMobile = document.documentElement.classList.contains('mobile-exam-active');
+      if (shouldBeMobile !== isCurrentlyMobile) {
+        setExamMobileViewport(shouldBeMobile);
       }
     });
 
